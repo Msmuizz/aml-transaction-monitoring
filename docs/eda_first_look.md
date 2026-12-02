@@ -53,6 +53,14 @@
 - Impact: matching files on bank code would silently fail (`"010"` ≠ `"10"`).
 - Decision: bronze keeps both formats unchanged (bank codes as strings); silver makes them consistent.
 
+## Finding 10: Patterns file structure and coverage
+- Not a plain CSV: groups of transactions between `BEGIN LAUNDERING ATTEMPT - <TYPE>` and `END LAUNDERING ATTEMPT` lines, separated by blank lines. No header row.
+- Transaction rows use the same 11-column format as the transactions file, all labelled 1.
+- 370 attempts across 8 pattern types: FAN-OUT 48, FAN-IN 40, CYCLE 54, GATHER-SCATTER 51, BIPARTITE 49, SCATTER-GATHER 44, STACK 43, RANDOM 41.
+- 3,209 transaction rows vs 5,177 laundering rows in the transactions file: only about 62% of positives have a pattern type.
+- Not yet verified: whether every patterns row also appears in the transactions file.
+- Impact: Spark's CSV reader can't read this file directly, so it needs a line-by-line parser. Any per-pattern analysis must include a "no pattern" group for the remaining positives.
+
 ## Open questions (to investigate later)
 - What other typologies appear in the Patterns file besides FAN-OUT and CYCLE?
 - Are there transactions with very small amounts (e.g. `0.01`)? Are they meaningful or noise?
