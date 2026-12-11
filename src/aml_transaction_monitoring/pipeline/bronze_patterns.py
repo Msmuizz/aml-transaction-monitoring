@@ -1,6 +1,7 @@
 from pyspark.sql import SparkSession
 from pyspark.sql.types import StructType, StructField, StringType, IntegerType
 from pyspark.sql.functions import col
+from aml_transaction_monitoring.pipeline.patterns_parser import parse_patterns
 
 spark = (
     SparkSession.builder
@@ -12,28 +13,8 @@ spark = (
 
 raw_path = "data/raw/HI-Small_Patterns.txt"
 
-attempt_id = 0
-pattern_type = None
-rows = []                                             
-
-with open(raw_path) as f:
-    for line in f:                                    
-        line = line.strip()
-
-        if line == "":
-            continue                                  
-        elif line.startswith("BEGIN"):
-            attempt_id += 1
-            pattern_type = line.split(" - ", 1)[1].split(":")[0]
-        elif line.startswith("END"):
-            continue                                  
-        else:
-            parts = line.split(",")
-            assert len(parts) == 11, f"Unexpected line: {line}"
-            rows.append(parts + [attempt_id, pattern_type])
-
+rows = parse_patterns(raw_path)
 print("Rows parsed:", len(rows))
-print("Attempts:", attempt_id)
 
 raw_schema = StructType([
     StructField("timestamp", StringType(), True),
