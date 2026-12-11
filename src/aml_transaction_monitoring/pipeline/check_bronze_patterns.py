@@ -40,6 +40,6 @@ null_count = df.filter(
 print("Check G - null values in cast columns:", null_count)
 assert null_count == 0, "Check G failed: casting produced null values"
 
-print("All patterns bronze checks passed")\
+print("All patterns bronze checks passed")
 
 spark.stop()
