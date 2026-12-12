@@ -1,6 +1,7 @@
 from pyspark.sql import SparkSession
-from pyspark.sql.types import StructType, StructField, StringType, IntegerType
 from pyspark.sql.functions import col
+from pyspark.sql.types import IntegerType, StringType, StructField, StructType
+
 from aml_transaction_monitoring.pipeline.patterns_parser import parse_patterns
 
 spark = (
