@@ -61,6 +61,13 @@
 - Not yet verified: whether every patterns row also appears in the transactions file.
 - Impact: Spark's CSV reader can't read this file directly, so it needs a line-by-line parser. Any per-pattern analysis must include a "no pattern" group for the remaining positives.
 
+## Finding 11: Exact duplicate transactions
+- 9 exact duplicate rows (every column identical) out of 5,078,345: 9 groups, each appearing twice.
+- All 9 have is_laundering = 0.
+- All involve tiny Bitcoin amounts (e.g. 0.000008 BTC), mostly in pairs: a conversion into Bitcoin between near-identical accounts (e.g. 800C927C1 → 800C927C0), then an onward Bitcoin transfer. Likely simulator artefacts, not structuring (not proven).
+- Decision: silver removes the 9 extra copies. No laundering rows are affected, and exact copies add no information.
+- Script: scripts/investigate_duplicates.py
+
 ## Open questions (to investigate later)
 - What other typologies appear in the Patterns file besides FAN-OUT and CYCLE?
 - Are there transactions with very small amounts (e.g. `0.01`)? Are they meaningful or noise?
