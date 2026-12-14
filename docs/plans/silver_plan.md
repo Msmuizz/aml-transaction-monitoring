@@ -1,7 +1,7 @@
 # Silver Step Plan
 
 ## 1. Purpose
-Silver ___, so the data is trustworthy for features and modelling. Unlike bronze, silver may change values and remove rows, but only with a recorded reason.
+Silver cleans and standardises the bronze data, so the data is trustworthy for features and modelling. Unlike bronze, silver may change values and remove rows, but only with a recorded reason.
 
 ## 2. Input
 - data/bronze/transactions, data/bronze/accounts, data/bronze/patterns
