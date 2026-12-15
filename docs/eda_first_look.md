@@ -68,6 +68,14 @@
 - Decision: silver removes the 9 extra copies. No laundering rows are affected, and exact copies add no information.
 - Script: scripts/investigate_duplicates.py
 
+## Finding 12: Bank codes are inconsistent within the transactions file too
+- Stripping leading zeros reduces distinct bank codes from 30,528 to 30,470: 58 collisions.
+- Every collision is two padded spellings of one code (e.g. `010` and `0010`, `0220` and `00220`); no unpadded code like `10` appears in transactions.
+- Verified against the accounts file: for all 58 collision groups, both spellings map to the same bank_id and bank_name (e.g. `010` and `0010` → 10, National Bank of Laramie). 0 conflicts; all 58 groups covered. No code becomes empty after stripping.
+- Decision: silver strips leading zeros from from_bank and to_bank. This both matches the accounts format (Finding 9) and merges same-bank spellings correctly.
+- Limitation: the referee check used sender accounts (from_bank/from_account); all 58 groups were covered that way.
+- Script: scripts/investigate_bank_codes.py
+
 ## Open questions (to investigate later)
 - What other typologies appear in the Patterns file besides FAN-OUT and CYCLE?
 - Are there transactions with very small amounts (e.g. `0.01`)? Are they meaningful or noise?
