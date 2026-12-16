@@ -76,6 +76,14 @@
 - Limitation: the referee check used sender accounts (from_bank/from_account); all 58 groups were covered that way.
 - Script: scripts/investigate_bank_codes.py
 
+## Finding 13: Exchange rates can be derived from the data
+- 15 currencies; 72,170 cross-currency transfers (about 1.4%) reveal exchange rates (amount_received ÷ amount_paid).
+- The simulator uses one fixed rate per currency pair. Rates on tiny amounts vary widely (e.g. USD → Euro 0.667–1.0) because of cent rounding; restricting to transfers worth > 100 USD gives tight ranges (USD → Euro 0.85332–0.85348).
+- Rates verified independently via inverses: USD → Euro 0.8534 and Euro → USD 1.1718 (1 ÷ 0.8534 = 1.1718); Bitcoin → USD ≈ 11,882 from 3 transfers, confirmed by 25 USD → Bitcoin transfers (1 ÷ 0.00008416 = 11,882).
+- A threshold of "> 100 units paid" wrongly excluded Bitcoin (100 BTC ≈ 1.2M USD) and was loose for Yen (100 Yen ≈ 0.95 USD). Measuring the threshold in USD (amount_received > 100 on transfers into USD) fixed both: all 14 non-USD currencies have a tight rate to USD.
+- Decision: silver converts amounts to USD using one derived rate per currency (from transfers into USD worth > 100 USD).
+- Script: scripts/investigate_currencies.py
+
 ## Open questions (to investigate later)
 - What other typologies appear in the Patterns file besides FAN-OUT and CYCLE?
 - Are there transactions with very small amounts (e.g. `0.01`)? Are they meaningful or noise?
