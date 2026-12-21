@@ -1,6 +1,9 @@
 from datetime import datetime
 
-from aml_transaction_monitoring.pipeline.silver_transforms import parse_timestamp
+from aml_transaction_monitoring.pipeline.silver_transforms import (
+    parse_timestamp,
+    remove_exact_duplicates,
+)
 
 
 def test_parse_timestamp(spark):
@@ -9,3 +12,14 @@ def test_parse_timestamp(spark):
     result = parse_timestamp(df).collect()[0]["timestamp"]
 
     assert result == datetime(2022, 9, 1, 0, 20)
+
+
+def test_remove_exact_duplicates(spark):
+    df = spark.createDataFrame(
+        [("A", 100.0), ("A", 100.0), ("B", 50.0)],
+        ["account", "amount"],
+    )
+
+    result = remove_exact_duplicates(df)
+
+    assert result.count() == 2
