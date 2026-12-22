@@ -1,5 +1,5 @@
 from pyspark.sql import DataFrame
-from pyspark.sql.functions import col, to_timestamp
+from pyspark.sql.functions import col, regexp_replace, to_timestamp
 
 
 def parse_timestamp(df: DataFrame) -> DataFrame:
@@ -10,3 +10,11 @@ def parse_timestamp(df: DataFrame) -> DataFrame:
 def remove_exact_duplicates(df: DataFrame) -> DataFrame:
     """Remove rows where every column is identical (Finding 11: 9 such rows, none laundering)."""
     return df.dropDuplicates()
+
+
+def strip_bank_code_zeros(df: DataFrame) -> DataFrame:
+    """Strip leading zeros from bank codes so '010' and '0010' both become '10' (Findings 9 and 12)."""
+    return (
+        df.withColumn("from_bank", regexp_replace(col("from_bank"), "^0+", ""))
+        .withColumn("to_bank", regexp_replace(col("to_bank"), "^0+", ""))
+    )
