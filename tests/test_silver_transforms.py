@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from aml_transaction_monitoring.pipeline.silver_transforms import (
+    add_self_transfer_flag,
     parse_timestamp,
     remove_exact_duplicates,
     strip_bank_code_zeros,
@@ -37,3 +38,20 @@ def test_strip_bank_code_zeros(spark):
     assert rows[0]["from_bank"] == "10"
     assert rows[0]["to_bank"] == "10"
     assert rows[1]["to_bank"] == "15"
+
+
+def test_add_self_transfer_flag(spark):
+    df = spark.createDataFrame(
+        [
+            ("10", "A1", "10", "A1"),
+            ("10", "A1", "20", "A1"),
+            ("10", "A1", "10", "B2"),
+        ],
+        ["from_bank", "from_account", "to_bank", "to_account"],
+    )
+
+    rows = add_self_transfer_flag(df).collect()
+
+    assert rows[0]["is_self_transfer"] is True
+    assert rows[1]["is_self_transfer"] is False
+    assert rows[2]["is_self_transfer"] is False

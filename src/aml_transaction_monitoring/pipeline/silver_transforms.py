@@ -18,3 +18,14 @@ def strip_bank_code_zeros(df: DataFrame) -> DataFrame:
         df.withColumn("from_bank", regexp_replace(col("from_bank"), "^0+", ""))
         .withColumn("to_bank", regexp_replace(col("to_bank"), "^0+", ""))
     )
+
+
+def add_self_transfer_flag(df: DataFrame) -> DataFrame:
+    """Add is_self_transfer: True when money is sent from an account to itself (Finding 5).
+
+    Run after strip_bank_code_zeros, so '010' and '0010' count as the same bank.
+    """
+    return df.withColumn(
+        "is_self_transfer",
+        (col("from_bank") == col("to_bank")) & (col("from_account") == col("to_account")),
+    )
