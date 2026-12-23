@@ -29,3 +29,27 @@ def add_self_transfer_flag(df: DataFrame) -> DataFrame:
         "is_self_transfer",
         (col("from_bank") == col("to_bank")) & (col("from_account") == col("to_account")),
     )
+
+
+def add_usd_amounts(df: DataFrame, rates: DataFrame) -> DataFrame:
+    """Add amount_paid_usd and amount_received_usd using one rate per currency (Finding 13).
+
+    rates has columns: currency, rate_to_usd (US Dollar = 1.0).
+    Uses left joins so no transaction is dropped; a missing rate gives a null USD amount.
+    """
+    paid_rates = rates.select(
+        col("currency").alias("payment_currency"),
+        col("rate_to_usd").alias("paid_rate"),
+    )
+    received_rates = rates.select(
+        col("currency").alias("receiving_currency"),
+        col("rate_to_usd").alias("received_rate"),
+    )
+
+    return (
+        df.join(paid_rates, on="payment_currency", how="left")
+        .join(received_rates, on="receiving_currency", how="left")
+        .withColumn("amount_paid_usd", col("amount_paid") * col("paid_rate"))
+        .withColumn("amount_received_usd", col("amount_received") * col("received_rate"))
+        .drop("paid_rate", "received_rate")
+    )

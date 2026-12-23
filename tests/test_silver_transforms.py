@@ -2,6 +2,7 @@ from datetime import datetime
 
 from aml_transaction_monitoring.pipeline.silver_transforms import (
     add_self_transfer_flag,
+    add_usd_amounts,
     parse_timestamp,
     remove_exact_duplicates,
     strip_bank_code_zeros,
@@ -55,3 +56,25 @@ def test_add_self_transfer_flag(spark):
     assert rows[0]["is_self_transfer"] is True
     assert rows[1]["is_self_transfer"] is False
     assert rows[2]["is_self_transfer"] is False
+
+
+def test_add_usd_amounts(spark):
+    df = spark.createDataFrame(
+        [
+            ("Euro", 100.0, "US Dollar", 200.0),
+            ("Yen", 50.0, "Yen", 50.0),
+        ],
+        ["payment_currency", "amount_paid", "receiving_currency", "amount_received"],
+    )
+    rates = spark.createDataFrame(
+        [("US Dollar", 1.0), ("Euro", 2.0)],
+        ["currency", "rate_to_usd"],
+    )
+
+    rows = add_usd_amounts(df, rates).collect()
+    by_currency = {row["payment_currency"]: row for row in rows}
+
+    assert len(rows) == 2
+    assert by_currency["Euro"]["amount_paid_usd"] == 200.0
+    assert by_currency["Euro"]["amount_received_usd"] == 200.0
+    assert by_currency["Yen"]["amount_paid_usd"] is None
