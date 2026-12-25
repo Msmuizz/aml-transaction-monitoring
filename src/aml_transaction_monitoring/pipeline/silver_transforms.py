@@ -1,5 +1,5 @@
 from pyspark.sql import DataFrame
-from pyspark.sql.functions import col, regexp_replace, to_timestamp
+from pyspark.sql.functions import avg, col, regexp_replace, to_timestamp
 
 
 def parse_timestamp(df: DataFrame) -> DataFrame:
@@ -53,3 +53,24 @@ def add_usd_amounts(df: DataFrame, rates: DataFrame) -> DataFrame:
         .withColumn("amount_received_usd", col("amount_received") * col("received_rate"))
         .drop("paid_rate", "received_rate")
     )
+
+
+def derive_usd_rates(df: DataFrame) -> DataFrame:
+    """Build one rate per currency to US Dollar from the data itself (Finding 13).
+
+    Uses transfers into USD worth more than 100 USD, so cent rounding does not distort rates.
+    Returns columns: currency, rate_to_usd (US Dollar = 1.0).
+    """
+    rates = (
+        df.filter(col("receiving_currency") == "US Dollar")
+        .filter(col("payment_currency") != "US Dollar")
+        .filter(col("amount_received") > 100)
+        .withColumn("rate", col("amount_received") / col("amount_paid"))
+        .groupBy("payment_currency")
+        .agg(avg("rate").alias("rate_to_usd"))
+        .withColumnRenamed("payment_currency", "currency")
+    )
+
+    usd = df.sparkSession.createDataFrame([("US Dollar", 1.0)], ["currency", "rate_to_usd"])
+
+    return rates.unionByName(usd)

@@ -3,6 +3,7 @@ from datetime import datetime
 from aml_transaction_monitoring.pipeline.silver_transforms import (
     add_self_transfer_flag,
     add_usd_amounts,
+    derive_usd_rates,
     parse_timestamp,
     remove_exact_duplicates,
     strip_bank_code_zeros,
@@ -78,3 +79,22 @@ def test_add_usd_amounts(spark):
     assert by_currency["Euro"]["amount_paid_usd"] == 200.0
     assert by_currency["Euro"]["amount_received_usd"] == 200.0
     assert by_currency["Yen"]["amount_paid_usd"] is None
+
+
+def test_derive_usd_rates(spark):
+    df = spark.createDataFrame(
+        [
+            ("Euro", 100.0, "US Dollar", 200.0),
+            ("Euro", 150.0, "US Dollar", 300.0),
+            ("Euro", 5.0, "US Dollar", 50.0),
+            ("US Dollar", 500.0, "US Dollar", 500.0),
+        ],
+        ["payment_currency", "amount_paid", "receiving_currency", "amount_received"],
+    )
+
+    rows = derive_usd_rates(df).collect()
+    rates = {row["currency"]: row["rate_to_usd"] for row in rows}
+
+    assert len(rows) == 2
+    assert rates["Euro"] == 2.0
+    assert rates["US Dollar"] == 1.0
