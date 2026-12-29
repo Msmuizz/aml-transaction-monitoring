@@ -14,8 +14,8 @@ An end-to-end PySpark pipeline that processes 5 million bank transactions from I
 |---|---|---|
 | Raw | Original Kaggle files: transactions (CSV), accounts (CSV), laundering patterns (TXT) | ✅ |
 | Bronze | Same content in a better format: Parquet, clear column names and explicit types, with automatic checks | ✅ |
-| Silver | Clean the data: parse timestamps, remove duplicates, normalise currencies, standardise bank codes across files | ⬜ Next |
-| Gold | Build model features, e.g. how many transfers an account makes per day | ⬜ |
+| Silver | Clean the data: parse timestamps, remove duplicates, normalise currencies, standardise bank codes across files | ✅ |
+| Gold | Build model features, e.g. how many transfers an account makes per day | ⬜ Next |
 | Model | Baseline (logistic regression), then gradient boosting, evaluated on recall and precision | ⬜ |
 
 ## Progress so far
@@ -27,6 +27,16 @@ Bronze layer complete for all three files, each with automatic `assert` checks t
 | Transactions | 5,078,345 | 454 MB → 126 MB | rows, laundering count, columns, bank-code type and leading zeros |
 | Accounts | 518,581 | 33 MB → 13 MB | rows, columns, bank-code type |
 | Patterns | 3,209 (370 attempts, 8 pattern types) | n/a (parsed from TXT) | rows, labels, columns, attempts, pattern types, no nulls after casting |
+
+Silver layer complete for transactions: six cleaning steps written as unit-tested functions (pytest, run in CI), applied in a deliberate order and verified on the full data:
+
+| Check | Result |
+|---|---|
+| Rows (9 exact duplicates removed, none laundering) | 5,078,336 |
+| Laundering rows kept | 5,177 (all) |
+| Unparsed timestamps | 0 |
+| Bank codes with leading zeros | 0 |
+| Missing USD amounts (rates derived from the data, 15 currencies) | 0 |
 
 ## How to run
 
@@ -50,9 +60,17 @@ uv run python -m aml_transaction_monitoring.pipeline.bronze_patterns
 uv run python -m aml_transaction_monitoring.pipeline.check_bronze
 uv run python -m aml_transaction_monitoring.pipeline.check_bronze_accounts
 uv run python -m aml_transaction_monitoring.pipeline.check_bronze_patterns
+
+# 5. Build and verify the silver layer
+uv run python -m aml_transaction_monitoring.pipeline.silver
+uv run python -m aml_transaction_monitoring.pipeline.check_silver
+
+# 6. Run the unit tests
+uv run pytest
 ```
 
 ## Key findings
 
-- **Bank codes are formatted differently across files.** The transactions file pads bank codes with leading zeros (`010`), but the accounts file doesn't (`10`). Proven with one account: `803500540` is bank `010` in transactions and bank `10` in accounts. A join on bank code would silently fail, so bronze keeps both formats unchanged and silver will standardise them.
+- **Bank codes are formatted inconsistently, across and within files.** The transactions file pads bank codes with leading zeros (`010`), but the accounts file doesn't (`10`), and transactions even writes the same bank two ways (`010` and `0010`). Verified against the accounts file: all 58 such pairs are the same bank. Silver strips leading zeros so codes match everywhere.
 - **Only 62% of laundering transactions have a pattern label.** The patterns file covers 3,209 of the 5,177 laundering transactions, so any per-pattern analysis needs a "no pattern" group for the rest.
+- **Exchange rates can be derived from the data.** Cross-currency transfers reveal one fixed rate per currency pair; rates on tiny amounts are distorted by cent rounding, so only transfers worth over 100 USD are used, and rates were confirmed via inverses (e.g. USD → Euro 0.8534, Euro → USD 1.1718).
